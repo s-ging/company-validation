@@ -2,6 +2,6 @@
   "name": "acn-company-validation",
   "version": "1.0.0",
   "dependencies": {
-    "@vercel/kv": "^2.0.0"
+    "@upstash/redis": "^1.0.0"
   }
 }
