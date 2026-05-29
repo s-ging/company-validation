@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ACN // Company Triage</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="512x512" href="/favicon-512x512.png">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -162,6 +166,8 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 /* ── Stats panel ── */
 .stats-panel { border-left:1px solid var(--border); padding:20px 16px; overflow-y:auto; }
 .stats-title { font-family:var(--mono); font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:16px; }
+.shortcut-row { display: flex; align-items: center; margin-bottom: 8px;}
+.shortcut-keys { display: flex; gap: 4px; min-width: 48px; }
 .stat-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--dim); }
 .stat-label { font-size:12px; color:var(--muted); }
 .stat-val { font-family:var(--mono); font-size:14px; font-weight:500; }
@@ -251,11 +257,46 @@ input[type=file] { display:none; }
 
     <div style="margin-top:24px;">
       <div class="stats-title">Keyboard shortcuts</div>
-      <div class="kb-row"><span class="kb-key">A</span><span class="kb-key">Q</span><span class="kb-desc">mark active</span></div>
-      <div class="kb-row"><span class="kb-key">I</span><span class="kb-key">W</span><span class="kb-desc">mark inactive</span></div>
-      <div class="kb-row"><span class="kb-key">R</span><span class="kb-key">E</span><span class="kb-desc">needs review</span></div>
-      <div class="kb-row"><span class="kb-key">→</span><span class="kb-key">↓</span><span class="kb-desc">next company</span></div>
-      <div class="kb-row"><span class="kb-key">←</span><span class="kb-key">↑</span><span class="kb-desc">previous</span></div>
+      
+      <div class="shortcut-row">
+        <div class="shortcut-keys">
+          <span class="kb-key">A</span>
+          <span class="kb-key">Q</span>
+        </div>
+        <span class="kb-desc">mark active</span>
+      </div>
+      
+      <div class="shortcut-row">
+        <div class="shortcut-keys">
+          <span class="kb-key">I</span>
+          <span class="kb-key">W</span>
+        </div>
+        <span class="kb-desc">mark inactive</span>
+      </div>
+      
+      <div class="shortcut-row">
+        <div class="shortcut-keys">
+          <span class="kb-key">R</span>
+          <span class="kb-key">E</span>
+        </div>
+        <span class="kb-desc">needs review</span>
+      </div>
+      
+      <div class="shortcut-row">
+        <div class="shortcut-keys">
+          <span class="kb-key">→</span>
+          <span class="kb-key">↓</span>
+        </div>
+        <span class="kb-desc">next company</span>
+      </div>
+      
+      <div class="shortcut-row">
+        <div class="shortcut-keys">
+          <span class="kb-key">←</span>
+          <span class="kb-key">↑</span>
+        </div>
+        <span class="kb-desc">previous</span>
+      </div>
     </div>
   </div>
 
