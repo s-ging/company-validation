@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACN // Company Triage</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c0f14;
+  --surface: #12171f;
+  --surface2: #181f2a;
+  --border: #1e2a3a;
+  --text: #c5d3de;
+  --muted: #4a6070;
+  --dim: #2a3a48;
+  --green: #3ddc84;
+  --green-bg: #0a1f14;
+  --red: #ff5f5f;
+  --red-bg: #1f0a0a;
+  --yellow: #f0c040;
+  --yellow-bg: #1a1608;
+  --blue: #4da6ff;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:var(--sans); font-size:14px; height:100vh; overflow:hidden; display:flex; flex-direction:column; }
+
+/* ── Login ── */
+.login-overlay {
+  position:fixed; inset:0; background:var(--bg); z-index:100;
+  display:flex; align-items:center; justify-content:center;
+}
+.login-box {
+  background:var(--surface); border:1px solid var(--border); border-radius:14px;
+  padding:44px 52px; width:380px; display:flex; flex-direction:column; gap:14px;
+}
+.login-title { font-family:var(--mono); font-size:15px; color:#fff; font-weight:500; }
+.login-sub { font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:2px; }
+.login-input {
+  background:var(--surface2); border:1px solid var(--border); border-radius:7px;
+  padding:11px 13px; color:var(--text); font-family:var(--mono); font-size:13px;
+  outline:none; transition:border-color 0.15s; width:100%;
+}
+.login-input:focus { border-color:var(--blue); }
+.login-btn {
+  background:var(--blue); color:#000; border:none; border-radius:7px;
+  padding:11px; font-family:var(--mono); font-size:13px; font-weight:500;
+  cursor:pointer; transition:opacity 0.15s; margin-top:2px;
+}
+.login-btn:hover { opacity:0.85; }
+.login-btn:disabled { opacity:0.5; cursor:not-allowed; }
+.login-error { font-family:var(--mono); font-size:11px; color:var(--red); min-height:16px; }
+
+/* ── Topbar ── */
+.topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 24px; border-bottom:1px solid var(--border);
+  background:var(--bg); flex-shrink:0; gap:16px; flex-wrap:wrap;
+}
+.topbar-left { display:flex; align-items:center; gap:16px; }
+.title { font-family:var(--mono); font-size:14px; color:#fff; font-weight:500; }
+.progress-wrap { display:flex; align-items:center; gap:10px; }
+.progress-bar-bg { width:180px; height:4px; background:var(--border); border-radius:2px; }
+.progress-bar { height:4px; border-radius:2px; background:var(--blue); transition:width 0.3s; }
+.progress-text { font-family:var(--mono); font-size:11px; color:var(--muted); }
+.topbar-right { display:flex; align-items:center; gap:8px; }
+
+.sync-indicator { display:flex; align-items:center; gap:6px; padding:0 4px; }
+.sync-dot { width:6px; height:6px; border-radius:50%; background:var(--muted); flex-shrink:0; transition:background 0.3s; }
+.sync-dot.ok { background:var(--green); }
+.sync-dot.err { background:var(--red); }
+.sync-dot.busy { background:var(--yellow); }
+.sync-label { font-family:var(--mono); font-size:10px; color:var(--muted); }
+
+.user-badge {
+  font-family:var(--mono); font-size:11px; color:var(--text);
+  padding:5px 10px; background:var(--surface); border:1px solid var(--border); border-radius:6px;
+}
+
+.btn { font-family:var(--mono); font-size:11px; padding:6px 14px; border-radius:6px; cursor:pointer; border:1px solid; transition:all 0.15s; }
+.btn-upload { background:var(--surface2); color:var(--text); border-color:var(--border); }
+.btn-upload:hover { border-color:var(--blue); color:var(--blue); }
+.btn-muted { background:transparent; color:var(--muted); border-color:var(--dim); }
+.btn-muted:hover { color:var(--text); border-color:var(--muted); }
+.btn-export { background:var(--green-bg); color:var(--green); border-color:#1a4030; }
+.btn-export:hover { background:#0f2a1a; }
+.btn-export:disabled { opacity:0.3; cursor:not-allowed; }
+
+/* ── Main layout ── */
+.main { display:grid; grid-template-columns:280px 1fr 280px; flex:1; overflow:hidden; }
+
+/* ── Queue ── */
+.queue { border-right:1px solid var(--border); overflow-y:auto; }
+.queue-header {
+  padding:12px 16px; border-bottom:1px solid var(--border);
+  font-family:var(--mono); font-size:10px; color:var(--muted);
+  text-transform:uppercase; letter-spacing:1px;
+  display:flex; justify-content:space-between;
+  position:sticky; top:0; background:var(--bg); z-index:2;
+}
+.queue-item { padding:10px 16px; border-bottom:1px solid var(--dim); cursor:pointer; transition:background 0.1s; border-left:3px solid transparent; }
+.queue-item:hover { background:var(--surface); }
+.queue-item.active { background:var(--surface2); border-left-color:var(--blue); }
+.queue-item.verdict-active { border-left-color:var(--green); }
+.queue-item.verdict-inactive { border-left-color:var(--red); }
+.queue-item.verdict-review { border-left-color:var(--yellow); }
+.qi-name { font-size:13px; color:var(--text); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:180px; }
+.qi-id { font-family:var(--mono); font-size:10px; color:var(--muted); margin-top:2px; }
+.qi-editor { font-family:var(--mono); font-size:9px; color:var(--dim); margin-top:2px; }
+.qi-badge { font-size:9px; font-family:var(--mono); padding:1px 6px; border-radius:10px; float:right; margin-top:2px; }
+.badge-active { background:var(--green-bg); color:var(--green); }
+.badge-inactive { background:var(--red-bg); color:var(--red); }
+.badge-review { background:var(--yellow-bg); color:var(--yellow); }
+
+/* ── Card ── */
+.card-area { overflow-y:auto; padding:32px; display:flex; flex-direction:column; gap:20px; }
+.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:16px; color:var(--muted); }
+.empty-state .icon { font-size:48px; }
+.empty-state p { font-family:var(--mono); font-size:13px; }
+
+.company-logo { max-height:52px; max-width:200px; object-fit:contain; display:block; margin-bottom:10px; }
+.company-name { font-size:26px; font-weight:500; color:#fff; line-height:1.2; }
+.company-meta { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.meta-chip { font-family:var(--mono); font-size:10px; padding:3px 10px; border-radius:20px; background:var(--surface2); color:var(--muted); border:1px solid var(--border); }
+.meta-chip.has-value { color:var(--text); }
+
+.field-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.field-box { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:12px 14px; }
+.field-label { font-family:var(--mono); font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:4px; }
+.field-value { font-size:13px; color:var(--text); word-break:break-all; }
+.field-value.empty { color:var(--dim); font-style:italic; font-size:12px; }
+.field-value a { color:var(--blue); text-decoration:none; }
+.field-value a:hover { text-decoration:underline; }
+
+.social-row { display:flex; gap:8px; flex-wrap:wrap; }
+.social-chip { font-family:var(--mono); font-size:11px; padding:4px 10px; border-radius:6px; background:var(--surface2); border:1px solid var(--border); color:var(--muted); }
+.social-chip.has-value { color:var(--blue); border-color:#1a3050; cursor:pointer; }
+.social-chip.has-value:hover { background:#0d1a2e; }
+
+.ticker-row { display:flex; flex-wrap:wrap; gap:8px; }
+.ticker-pill { font-family:var(--mono); font-size:12px; padding:4px 12px; border-radius:6px; background:var(--surface2); border:1px solid var(--border); color:var(--yellow); }
+
+.verdict-bar { display:flex; gap:10px; }
+.vbtn { flex:1; padding:14px; border-radius:10px; border:1px solid; font-family:var(--mono); font-size:13px; font-weight:500; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:8px; }
+.vbtn-active { background:var(--green-bg); color:var(--green); border-color:#1a4030; }
+.vbtn-active:hover, .vbtn-active.selected { background:#0f2a1a; border-color:var(--green); box-shadow:0 0 0 1px var(--green); }
+.vbtn-inactive { background:var(--red-bg); color:var(--red); border-color:#3d1515; }
+.vbtn-inactive:hover, .vbtn-inactive.selected { background:#2a0a0a; border-color:var(--red); box-shadow:0 0 0 1px var(--red); }
+.vbtn-review { background:var(--yellow-bg); color:var(--yellow); border-color:#3a3010; }
+.vbtn-review:hover, .vbtn-review.selected { background:#252008; border-color:var(--yellow); box-shadow:0 0 0 1px var(--yellow); }
+
+.verdict-meta { font-family:var(--mono); font-size:10px; color:var(--muted); text-align:center; }
+
+.nav-row { display:flex; justify-content:space-between; align-items:center; }
+.nav-btn { font-family:var(--mono); font-size:11px; padding:6px 14px; border-radius:6px; cursor:pointer; background:var(--surface); border:1px solid var(--border); color:var(--muted); transition:all 0.15s; }
+.nav-btn:hover { color:var(--text); border-color:var(--text); }
+.nav-btn:disabled { opacity:0.3; cursor:not-allowed; }
+.nav-count { font-family:var(--mono); font-size:12px; color:var(--muted); }
+
+/* ── Stats panel ── */
+.stats-panel { border-left:1px solid var(--border); padding:20px 16px; overflow-y:auto; }
+.stats-title { font-family:var(--mono); font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:16px; }
+.stat-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--dim); }
+.stat-label { font-size:12px; color:var(--muted); }
+.stat-val { font-family:var(--mono); font-size:14px; font-weight:500; }
+.stat-green { color:var(--green); }
+.stat-red { color:var(--red); }
+.stat-yellow { color:var(--yellow); }
+.stat-blue { color:var(--blue); }
+
+.note-area { margin-top:20px; }
+.note-label { font-family:var(--mono); font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+.note-input { width:100%; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:10px; color:var(--text); font-family:var(--sans); font-size:12px; resize:none; height:80px; outline:none; transition:border-color 0.15s; }
+.note-input:focus { border-color:var(--blue); }
+
+.kb-row { display:flex; justify-content:space-between; align-items:center; padding:5px 0; }
+.kb-key { font-family:var(--mono); font-size:10px; background:var(--surface2); border:1px solid var(--border); padding:2px 8px; border-radius:4px; color:var(--text); }
+.kb-desc { font-size:11px; color:var(--muted); }
+
+input[type=file] { display:none; }
+</style>
+</head>
+<body>
+
+<!-- Login overlay -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <div>
+      <div class="login-title">ACN // company triage</div>
+      <div class="login-sub">sign in to continue</div>
+    </div>
+    <input class="login-input" type="text" id="loginUser" placeholder="username" autocomplete="username">
+    <input class="login-input" type="password" id="loginPass" placeholder="password" autocomplete="current-password">
+    <button class="login-btn" id="loginBtn" onclick="doLogin()">sign in →</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="title">ACN // company triage</span>
+    <div class="progress-wrap">
+      <div class="progress-bar-bg"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+      <span class="progress-text" id="progressText">0 / 0</span>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="sync-indicator">
+      <div class="sync-dot" id="syncDot"></div>
+      <span class="sync-label" id="syncLabel">—</span>
+    </div>
+    <span class="user-badge" id="userBadge" style="display:none"></span>
+    <button class="btn btn-export" id="exportBtn" disabled onclick="exportResults()">↓ export</button>
+    <button class="btn btn-muted" onclick="doLogout()">sign out</button>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <div class="queue">
+    <div class="queue-header">
+      <span>Companies</span>
+      <span id="queueCount">—</span>
+    </div>
+    <div id="queueList"></div>
+  </div>
+
+  <div class="card-area" id="cardArea">
+    <div class="empty-state">
+      <div class="icon">◎</div>
+      <p>sign in to begin</p>
+    </div>
+  </div>
+
+  <div class="stats-panel">
+    <div class="stats-title">Session stats</div>
+    <div class="stat-row"><span class="stat-label">Total</span><span class="stat-val stat-blue" id="statTotal">0</span></div>
+    <div class="stat-row"><span class="stat-label">Active ✓</span><span class="stat-val stat-green" id="statActive">0</span></div>
+    <div class="stat-row"><span class="stat-label">Inactive ✗</span><span class="stat-val stat-red" id="statInactive">0</span></div>
+    <div class="stat-row"><span class="stat-label">Needs review</span><span class="stat-val stat-yellow" id="statReview">0</span></div>
+    <div class="stat-row"><span class="stat-label">Remaining</span><span class="stat-val" id="statRemaining">0</span></div>
+
+    <div class="note-area">
+      <div class="note-label">Note on this company</div>
+      <textarea class="note-input" id="noteInput" placeholder="e.g. acquired by Nokia 2012, merged with..."></textarea>
+    </div>
+
+    <div style="margin-top:24px;">
+      <div class="stats-title">Keyboard shortcuts</div>
+      <div class="kb-row"><span class="kb-key">A</span><span class="kb-desc">mark active</span></div>
+      <div class="kb-row"><span class="kb-key">I</span><span class="kb-desc">mark inactive</span></div>
+      <div class="kb-row"><span class="kb-key">R</span><span class="kb-desc">needs review</span></div>
+      <div class="kb-row"><span class="kb-key">→</span><span class="kb-desc">next company</span></div>
+      <div class="kb-row"><span class="kb-key">←</span><span class="kb-desc">previous</span></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── State ──
+let token = null;
+let currentUser = null;
+let isAdmin = false;
+let companies = [];
+let headers = [];
+let current = 0;
+let verdicts = {};       // keyed by comp_id string: { verdict, note, editor, timestamp }
+let noteBuffer = {};     // local notes before a verdict is set
+let syncInterval = null;
+
+// ── Column mapping ──
+function col(name) {
+  const variations = {
+    id:     ['comp_id','id','compid','company_id'],
+    name:   ['company_name','companyname','name','company name'],
+    name2:  ['company_name2','companyname2','name2'],
+    nameCH: ['companynamech','companyname_ch','name_ch','namech'],
+    nameCT: ['companynamect','companyname_ct','name_ct','namect'],
+    nameJP: ['companynamejp','companyname_jp','name_jp','namejp'],
+    nameKO: ['companynamekd','companynameko','name_ko','nameko'],
+    ticker: ['ticker'],
+    nasdaq: ['nasdaqticker'],
+    nyse:   ['nyseticker'],
+    ftse:   ['fdseticker','ftseticker'],
+    boiler: ['boilerplate'],
+    url:    ['url'],
+    logo:   ['logofilename','logo_filename','logo','toplogofilename'],
+    sector: ['sectorid','sector_id','sector'],
+    fb:     ['facebook'],
+    tw:     ['twitter'],
+    li:     ['linkedin'],
+    yt:     ['youtube'],
+    tg:     ['telegram'],
+    addr1:  ['addr1'],
+    addr2:  ['addr2'],
+    addr3:  ['addr3'],
+    addr4:  ['addr4'],
+    email:  ['email'],
+    tel:    ['telephone'],
+  };
+  const lh = headers.map(h => h.toLowerCase().trim());
+  for (const m of (variations[name] || [name])) {
+    const idx = lh.indexOf(m.toLowerCase());
+    if (idx !== -1) return idx;
+  }
+  return -1;
+}
+
+function get(row, name) {
+  const idx = col(name);
+  if (idx === -1) return '';
+  return (row[idx] || '').toString().trim();
+}
+
+// ── Auth ──
+function authHeaders() {
+  return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+}
+
+async function authFetch(url, opts = {}) {
+  const res = await fetch(url, {
+    ...opts,
+    headers: { ...authHeaders(), ...(opts.headers || {}) },
+  });
+  if (res.status === 401) { doLogout(); throw new Error('Session expired'); }
+  return res;
+}
+
+// ── Boot ──
+async function init() {
+  token = localStorage.getItem('acn_token');
+  currentUser = localStorage.getItem('acn_user');
+  isAdmin = localStorage.getItem('acn_admin') === 'true';
+
+  if (!token) return; // stay on login overlay
+
+  try {
+    await loadAll();
+    hideLogin();
+  } catch (e) {
+    // token invalid or server error — stay on login
+    token = null;
+  }
+}
+
+async function loadAll() {
+  setSyncStatus('busy');
+  const [compRes, verdictRes] = await Promise.all([
+    authFetch('/api/companies'),
+    authFetch('/api/verdicts'),
+  ]);
+  const compData = await compRes.json();
+  const verdictData = await verdictRes.json();
+
+  headers = compData.headers || [];
+  companies = compData.rows || [];
+  verdicts = verdictData || {};
+  current = 0;
+  noteBuffer = {};
+
+  document.getElementById('userBadge').textContent = currentUser;
+  document.getElementById('userBadge').style.display = '';
+  document.getElementById('exportBtn').disabled = !companies.length;
+  document.getElementById('queueCount').textContent = companies.length;
+
+  renderQueue();
+  renderCard();
+  updateStats();
+  setSyncStatus('ok');
+
+  if (syncInterval) clearInterval(syncInterval);
+  syncInterval = setInterval(syncVerdicts, 20000);
+}
+
+// ── Login / Logout ──
+async function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+
+  errEl.textContent = '';
+  if (!username || !password) { errEl.textContent = 'enter username and password'; return; }
+
+  btn.disabled = true;
+  btn.textContent = 'signing in…';
+
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      errEl.textContent = err.error || 'Login failed';
+      return;
+    }
+
+    const { token: t, username: u, admin: a } = await res.json();
+    token = t; currentUser = u; isAdmin = a;
+    localStorage.setItem('acn_token', t);
+    localStorage.setItem('acn_user', u);
+    localStorage.setItem('acn_admin', a ? 'true' : 'false');
+
+    await loadAll();
+    hideLogin();
+  } catch (e) {
+    errEl.textContent = 'Network error — try again';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'sign in →';
+  }
+}
+
+function doLogout() {
+  token = null; currentUser = null; isAdmin = false;
+  localStorage.removeItem('acn_token');
+  localStorage.removeItem('acn_user');
+  localStorage.removeItem('acn_admin');
+  if (syncInterval) clearInterval(syncInterval);
+  companies = []; headers = []; verdicts = {}; noteBuffer = {};
+  document.getElementById('userBadge').style.display = 'none';
+  document.getElementById('exportBtn').disabled = true;
+  document.getElementById('queueList').innerHTML = '';
+  document.getElementById('queueCount').textContent = '—';
+  document.getElementById('cardArea').innerHTML = `<div class="empty-state"><div class="icon">◎</div><p>sign in to begin</p></div>`;
+  updateStats();
+  setSyncStatus(null);
+  showLogin();
+}
+
+function showLogin() {
+  document.getElementById('loginOverlay').style.display = 'flex';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').textContent = '';
+  setTimeout(() => document.getElementById('loginUser').focus(), 50);
+}
+function hideLogin() {
+  document.getElementById('loginOverlay').style.display = 'none';
+}
+
+// ── Sync ──
+async function syncVerdicts() {
+  setSyncStatus('busy');
+  try {
+    const res = await authFetch('/api/verdicts');
+    const data = await res.json();
+
+    let changed = false;
+    for (const [id, sv] of Object.entries(data)) {
+      const lv = verdicts[id];
+      const serverTime = sv.timestamp ? new Date(sv.timestamp).getTime() : 0;
+      const localTime  = lv?.timestamp ? new Date(lv.timestamp).getTime() : 0;
+      if (serverTime > localTime) {
+        verdicts[id] = sv;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      const currentId = get(companies[current] || [], 'id');
+      renderQueue();
+      updateStats();
+      if (data[currentId]) renderCard();
+    }
+
+    setSyncStatus('ok');
+  } catch (e) {
+    setSyncStatus('err');
+  }
+}
+
+function setSyncStatus(state) {
+  const dot = document.getElementById('syncDot');
+  const lbl = document.getElementById('syncLabel');
+  if (!dot) return;
+  dot.className = 'sync-dot' + (state ? ' ' + state : '');
+  lbl.textContent = state === 'ok' ? 'live' : state === 'busy' ? 'syncing' : state === 'err' ? 'sync err' : '—';
+}
+
+// ── CSV upload (admin) ──
+// ── Render ──
+function renderQueue() {
+  const list = document.getElementById('queueList');
+  list.innerHTML = '';
+  companies.forEach((row, i) => {
+    const name = get(row, 'name') || `Company ${i + 1}`;
+    const id = get(row, 'id');
+    const vData = verdicts[id];
+    const v = vData?.verdict;
+
+    const div = document.createElement('div');
+    div.className = 'queue-item'
+      + (i === current ? ' active' : '')
+      + (v ? ` verdict-${v}` : '');
+    div.onclick = () => {
+      saveNoteLocally();
+      current = i;
+      renderCard();
+      renderQueue();
+    };
+    div.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <div class="qi-name">${escHtml(name)}</div>
+        ${v ? `<span class="qi-badge badge-${v}">${v}</span>` : ''}
+      </div>
+      <div class="qi-id">ID: ${escHtml(id)}</div>
+      ${vData?.editor ? `<div class="qi-editor">by ${escHtml(vData.editor)}</div>` : ''}
+    `;
+    list.appendChild(div);
+  });
+}
+
+function renderCard() {
+  if (!companies.length) return;
+  const row = companies[current];
+  const id = get(row, 'id');
+  const name = get(row, 'name') || 'Unknown Company';
+  const name2 = get(row, 'name2');
+  const nameCH = get(row, 'nameCH');
+  const nameCT = get(row, 'nameCT');
+  const nameJP = get(row, 'nameJP');
+  const nameKO = get(row, 'nameKO');
+  const boiler = get(row, 'boiler');
+  const url = get(row, 'url');
+  const logo = get(row, 'logo');
+  const sector = get(row, 'sector');
+  const ticker = get(row, 'ticker');
+  const nasdaq = get(row, 'nasdaq');
+  const nyse = get(row, 'nyse');
+  const ftse = get(row, 'ftse');
+  const fb = get(row, 'fb');
+  const tw = get(row, 'tw');
+  const li = get(row, 'li');
+  const yt = get(row, 'yt');
+  const tg = get(row, 'tg');
+  const addr = [get(row,'addr1'),get(row,'addr2'),get(row,'addr3'),get(row,'addr4')].filter(Boolean).join(', ');
+  const email = get(row, 'email');
+  const tel = get(row, 'tel');
+
+  const vData = verdicts[id];
+  const v = vData?.verdict;
+  const tickers = [ticker, nasdaq, nyse, ftse].filter(Boolean);
+  const urlHref = url ? (url.startsWith('http') ? url : 'https://' + url) : null;
+  const logoUrl = logo ? `https://acnnewswire.com/images/company/${logo}` : null;
+  const socials = [{label:'FB',val:fb},{label:'TW',val:tw},{label:'LI',val:li},{label:'YT',val:yt},{label:'TG',val:tg}];
+
+  document.getElementById('cardArea').innerHTML = `
+    <div class="nav-row">
+      <button class="nav-btn" onclick="navigate(-1)" ${current===0?'disabled':''}>← prev</button>
+      <span class="nav-count">${current+1} of ${companies.length}</span>
+      <button class="nav-btn" onclick="navigate(1)" ${current===companies.length-1?'disabled':''}>next →</button>
+    </div>
+
+    <div>
+      ${logoUrl ? `<img src="${logoUrl}" class="company-logo" alt="" onerror="this.style.display='none'">` : ''}
+      <div class="company-name">${escHtml(name)}</div>
+      <div class="company-meta">
+        <span class="meta-chip has-value">ID: ${escHtml(id)}</span>
+        ${name2 ? `<span class="meta-chip has-value">${escHtml(name2)}</span>` : ''}
+        ${sector ? `<span class="meta-chip has-value">Sector: ${escHtml(sector)}</span>` : '<span class="meta-chip">no sector</span>'}
+        ${logo ? `<span class="meta-chip has-value">has logo</span>` : '<span class="meta-chip">no logo</span>'}
+      </div>
+    </div>
+
+    ${tickers.length
+      ? `<div>
+          <div class="field-label" style="font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;">Tickers</div>
+          <div class="ticker-row">${tickers.map(t=>`<span class="ticker-pill">${escHtml(t)}</span>`).join('')}</div>
+        </div>`
+      : `<div class="field-box"><div class="field-label">Tickers</div><div class="field-value empty">none on record</div></div>`
+    }
+
+    <div class="field-grid">
+      <div class="field-box">
+        <div class="field-label">Website</div>
+        <div class="field-value">${urlHref ? `<a href="${urlHref}" target="_blank" rel="noopener">${escHtml(url)} ↗</a>` : '<span class="empty">not set</span>'}</div>
+      </div>
+      <div class="field-box">
+        <div class="field-label">Contact</div>
+        <div class="field-value">${email || tel ? `${email ? escHtml(email)+'<br>' : ''}${tel ? escHtml(tel) : ''}` : '<span class="empty">not set</span>'}</div>
+      </div>
+      <div class="field-box" style="grid-column:1/-1">
+        <div class="field-label">Address</div>
+        <div class="field-value">${addr ? escHtml(addr) : '<span class="empty">not set</span>'}</div>
+      </div>
+      <div class="field-box" style="grid-column:1/-1">
+        <div class="field-label">Boilerplate</div>
+        <div class="field-value" style="font-size:12px;line-height:1.6;max-height:80px;overflow-y:auto;">${boiler ? escHtml(boiler) : '<span class="empty">not set</span>'}</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="field-label" style="font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;">Multilingual names</div>
+      <div class="social-row">
+        ${[{l:'CH',v:nameCH},{l:'CT',v:nameCT},{l:'JP',v:nameJP},{l:'KO',v:nameKO}].map(n=>`<span class="social-chip ${n.v?'has-value':''}">${n.l}: ${n.v ? escHtml(n.v) : '—'}</span>`).join('')}
+      </div>
+    </div>
+
+    <div>
+      <div class="field-label" style="font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;">Social</div>
+      <div class="social-row">${socials.map(s => {
+        const href = s.val ? (s.val.startsWith('http') ? s.val : 'https://'+s.val) : null;
+        return `<span class="social-chip ${href?'has-value':''}" ${href?`onclick="window.open('${href}','_blank','noopener')"`:''}>${s.label}: ${s.val ? escHtml(s.val) : '—'}</span>`;
+      }).join('')}</div>
+    </div>
+
+    <div class="verdict-bar">
+      <button class="vbtn vbtn-active ${v==='active'?'selected':''}" onclick="setVerdict('active')">✓ Active</button>
+      <button class="vbtn vbtn-inactive ${v==='inactive'?'selected':''}" onclick="setVerdict('inactive')">✗ Inactive</button>
+      <button class="vbtn vbtn-review ${v==='review'?'selected':''}" onclick="setVerdict('review')">? Review</button>
+    </div>
+
+    ${vData ? `<div class="verdict-meta">${escHtml(vData.editor)} · ${fmtTime(vData.timestamp)}</div>` : ''}
+  `;
+
+  // restore note
+  const ni = document.getElementById('noteInput');
+  if (ni) ni.value = vData?.note || noteBuffer[id] || '';
+
+  // progress
+  const done = Object.keys(verdicts).length;
+  const pct = companies.length ? (done / companies.length * 100) : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${done} / ${companies.length}`;
+}
+
+function saveNoteLocally() {
+  const row = companies[current];
+  if (!row) return;
+  const id = get(row, 'id');
+  const note = document.getElementById('noteInput')?.value || '';
+  if (verdicts[id]) {
+    verdicts[id] = { ...verdicts[id], note };
+  } else if (note) {
+    noteBuffer[id] = note;
+  }
+}
+
+async function setVerdict(v) {
+  const row = companies[current];
+  const id = get(row, 'id');
+  const note = document.getElementById('noteInput')?.value || noteBuffer[id] || '';
+
+  // optimistic update
+  verdicts[id] = { verdict: v, note, editor: currentUser, timestamp: new Date().toISOString() };
+  delete noteBuffer[id];
+  updateStats();
+  renderQueue();
+  renderCard();
+
+  // persist
+  try {
+    await authFetch('/api/verdicts', {
+      method: 'POST',
+      body: JSON.stringify({ comp_id: id, verdict: v, note }),
+    });
+  } catch (e) {
+    setSyncStatus('err');
+  }
+
+  // auto-advance
+  if (current < companies.length - 1) {
+    setTimeout(() => { current++; renderCard(); renderQueue(); scrollQueueToCurrent(); }, 120);
+  }
+}
+
+function navigate(dir) {
+  saveNoteLocally();
+  current = Math.max(0, Math.min(companies.length - 1, current + dir));
+  renderCard();
+  renderQueue();
+  scrollQueueToCurrent();
+}
+
+function scrollQueueToCurrent() {
+  const items = document.querySelectorAll('.queue-item');
+  if (items[current]) items[current].scrollIntoView({ block: 'nearest' });
+}
+
+function updateStats() {
+  const vals = Object.values(verdicts).filter(v => v?.verdict);
+  const active   = vals.filter(v => v.verdict === 'active').length;
+  const inactive = vals.filter(v => v.verdict === 'inactive').length;
+  const review   = vals.filter(v => v.verdict === 'review').length;
+  document.getElementById('statTotal').textContent     = companies.length;
+  document.getElementById('statActive').textContent    = active;
+  document.getElementById('statInactive').textContent  = inactive;
+  document.getElementById('statReview').textContent    = review;
+  document.getElementById('statRemaining').textContent = companies.length - vals.length;
+  const pct = companies.length ? (vals.length / companies.length * 100) : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${vals.length} / ${companies.length}`;
+}
+
+function exportResults() {
+  saveNoteLocally();
+  const rows = ['comp_id,company_name,verdict,note,editor,timestamp'];
+  companies.forEach(row => {
+    const id = get(row, 'id');
+    const name = (get(row, 'name') || '').replace(/"/g, '""');
+    const vd = verdicts[id];
+    const verdict = vd?.verdict || 'pending';
+    const note = (vd?.note || '').replace(/"/g, '""').replace(/\n/g, ' ');
+    const editor = vd?.editor || '';
+    const ts = vd?.timestamp || '';
+    rows.push(`${id},"${name}",${verdict},"${note}",${editor},${ts}`);
+  });
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'acn_company_verdicts.csv';
+  a.click();
+}
+
+// ── Helpers ──
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function fmtTime(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+  } catch { return iso; }
+}
+
+// ── Keyboard ──
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+  if (e.key === 'a' || e.key === 'A') setVerdict('active');
+  if (e.key === 'i' || e.key === 'I') setVerdict('inactive');
+  if (e.key === 'r' || e.key === 'R') setVerdict('review');
+  if (e.key === 'ArrowRight') navigate(1);
+  if (e.key === 'ArrowLeft')  navigate(-1);
+});
+
+document.getElementById('loginPass').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+// ── Boot ──
+init();
+</script>
+</body>
+</html>
