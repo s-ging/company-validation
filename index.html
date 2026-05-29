@@ -251,11 +251,11 @@ input[type=file] { display:none; }
 
     <div style="margin-top:24px;">
       <div class="stats-title">Keyboard shortcuts</div>
-      <div class="kb-row"><span class="kb-key">A</span><span class="kb-desc">mark active</span></div>
-      <div class="kb-row"><span class="kb-key">I</span><span class="kb-desc">mark inactive</span></div>
-      <div class="kb-row"><span class="kb-key">R</span><span class="kb-desc">needs review</span></div>
-      <div class="kb-row"><span class="kb-key">→</span><span class="kb-desc">next company</span></div>
-      <div class="kb-row"><span class="kb-key">←</span><span class="kb-desc">previous</span></div>
+      <div class="kb-row"><span class="kb-key">A</span><span class="kb-key">Q</span><span class="kb-desc">mark active</span></div>
+      <div class="kb-row"><span class="kb-key">I</span><span class="kb-key">W</span><span class="kb-desc">mark inactive</span></div>
+      <div class="kb-row"><span class="kb-key">R</span><span class="kb-key">E</span><span class="kb-desc">needs review</span></div>
+      <div class="kb-row"><span class="kb-key">→</span><span class="kb-key">↓</span><span class="kb-desc">next company</span></div>
+      <div class="kb-row"><span class="kb-key">←</span><span class="kb-key">↑</span><span class="kb-desc">previous</span></div>
     </div>
   </div>
 
@@ -736,10 +736,15 @@ function fmtTime(iso) {
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
   if (e.key === 'a' || e.key === 'A') setVerdict('active');
+  if (e.key === 'q' || e.key === 'Q') setVerdict('active');
   if (e.key === 'i' || e.key === 'I') setVerdict('inactive');
+  if (e.key === 'w' || e.key === 'W') setVerdict('inactive');
   if (e.key === 'r' || e.key === 'R') setVerdict('review');
+  if (e.key === 'e' || e.key === 'E') setVerdict('review');
   if (e.key === 'ArrowRight') navigate(1);
+  if (e.key === 'ArrowDown') navigate(1);
   if (e.key === 'ArrowLeft')  navigate(-1);
+  if (e.key === 'ArrowUp')  navigate(-1);
 });
 
 document.getElementById('loginPass').addEventListener('keydown', e => {
